@@ -3,6 +3,7 @@ import { Context, ContextOf, Modal, ModalContext, On, Once, SlashCommand, SlashC
 import { SchedulerRegistry } from "@nestjs/schedule";
 import {
   Client,
+  ContainerComponent,
   LabelBuilder,
   MessageFlagsBitField,
   ModalBuilder,
@@ -10,6 +11,7 @@ import {
   StringSelectMenuBuilder,
   TextChannel,
   TextDisplayBuilder,
+  TextDisplayComponent,
   TextInputBuilder,
 } from "discord.js";
 import { PrismaService } from "../prisma/prisma.service";
@@ -76,14 +78,16 @@ export class TreeNotificationsService {
       return;
     }
 
-    if (!message.embeds.length) {
-      this.logger.error("Tree message has no embeds");
+    if (!message.components.length) {
+      this.logger.error("Tree message has no components");
       return;
     }
-    this.logger.debug(`Fetched message: ${message.embeds[0]?.data.title || "No Title"}`);
-    const description = message.embeds[0].data.description;
+    const containerComponent = message.components[0] as ContainerComponent;
+    const textComponent = containerComponent.components[0] as TextDisplayComponent;
+    const content = textComponent?.data.content;
+    this.logger.debug(`Fetched message: ${content || "No Content"}`);
 
-    await this.handleTreeMessage(description, client);
+    await this.handleTreeMessage(content, client);
   }
 
   /**
@@ -95,16 +99,18 @@ export class TreeNotificationsService {
   @On("messageUpdate")
   public async onMessageUpdate(@Context() [oldMessage, newMessage]: ContextOf<"messageUpdate">) {
     if (oldMessage.id === this.MESSAGE_ID) {
-      if (!newMessage.embeds.length) {
-        this.logger.error("Tree message has no embeds");
+      if (!newMessage.components.length) {
+        this.logger.error("Tree message has no components after update");
         return;
       }
-      const description = newMessage.embeds[0].data.description;
+      const containerComponent = newMessage.components[0] as ContainerComponent;
+      const textComponent = containerComponent.components[0] as TextDisplayComponent;
+      const content = textComponent?.data.content;
 
       //const description = newMessage.content;
-      this.logger.debug(`Message updated: ${description}`);
+      this.logger.debug(`Message updated: ${content}`);
 
-      await this.handleTreeMessage(description, oldMessage.client);
+      await this.handleTreeMessage(content, oldMessage.client);
     }
   }
 
